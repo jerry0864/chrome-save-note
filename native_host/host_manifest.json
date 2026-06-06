@@ -1,0 +1,9 @@
+{
+  "name": "com.savenote.host",
+  "description": "Save Note Native Host - writes selected text and comments to local Markdown files",
+  "path": "D:\\dax\\vibe coding\\chrome save note\\native_host\\host.bat",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://kenejhemaojjlhgdklfknoffboiagenh/"
+  ]
+}

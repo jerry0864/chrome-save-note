@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Save Note",
+  "version": "1.0",
+  "description": "选中文字，添加评论，保存到本地 Markdown 文件",
+  "permissions": [
+    "nativeMessaging",
+    "storage"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"]
+    }
+  ]
+}
