@@ -129,7 +129,11 @@ function showPopup(rect, selectedText, range) {
   ].join(';');
 
   popup.innerHTML =
-    '<div style="color:#888;font-size:12px;margin-bottom:6px;">添加评论后保存（Ctrl+Enter 快捷保存）</div>' +
+    '<div data-role="drag-handle" title="按住拖动" style="display:flex;align-items:center;gap:6px;' +
+      'color:#888;font-size:12px;margin-bottom:6px;cursor:move;user-select:none;touch-action:none;">' +
+      '<span style="flex:none;color:#c0c0c0;letter-spacing:1px;">⠿</span>' +
+      '<span>添加评论后保存（Ctrl+Enter 快捷保存）</span>' +
+    '</div>' +
     '<textarea style="width:100%;height:72px;border:1px solid #ddd;border-radius:4px;' +
       'padding:6px 8px;font-size:13px;resize:vertical;box-sizing:border-box;' +
       'outline:none;font-family:inherit;display:block;" placeholder="输入评论（可选）"></textarea>' +
@@ -172,6 +176,8 @@ function showPopup(rect, selectedText, range) {
 
   popup.addEventListener('mouseup', (e) => e.stopPropagation());
 
+  makeDraggable(popup, popup.querySelector('[data-role="drag-handle"]'));
+
   popup.querySelector('[data-action="cancel"]').addEventListener('click', hidePopup);
 
   saveBtn.addEventListener('click', () => doSave(selectedText, textarea.value.trim(), tagState.getSelected(), saveBtn, statusEl));
@@ -181,6 +187,51 @@ function showPopup(rect, selectedText, range) {
       doSave(selectedText, textarea.value.trim(), tagState.getSelected(), saveBtn, statusEl);
     }
   });
+}
+
+// 按住手柄拖动弹窗；位置始终夹在视口内，松手即止
+function makeDraggable(el, handle) {
+  if (!handle) return;
+
+  let startX = 0, startY = 0, startLeft = 0, startTop = 0;
+
+  handle.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();      // 避免拖动时选中文字
+    e.stopPropagation();
+
+    const rect = el.getBoundingClientRect();
+    startX = e.clientX;
+    startY = e.clientY;
+    startLeft = rect.left;
+    startTop = rect.top;
+
+    // 拖动期间指针事件锁定在手柄上，移出弹窗甚至移出窗口也不丢失
+    try { handle.setPointerCapture(e.pointerId); } catch (_) {}
+
+    const onMove = (ev) => {
+      const maxLeft = window.innerWidth - el.offsetWidth;
+      const maxTop = window.innerHeight - el.offsetHeight;
+      const left = clamp(startLeft + (ev.clientX - startX), 0, Math.max(0, maxLeft));
+      const top = clamp(startTop + (ev.clientY - startY), 0, Math.max(0, maxTop));
+      el.style.left = left + 'px';
+      el.style.top = top + 'px';
+    };
+
+    const onUp = () => {
+      handle.removeEventListener('pointermove', onMove);
+      handle.removeEventListener('pointerup', onUp);
+      handle.removeEventListener('pointercancel', onUp);
+    };
+
+    handle.addEventListener('pointermove', onMove);
+    handle.addEventListener('pointerup', onUp);
+    handle.addEventListener('pointercancel', onUp);
+  });
+}
+
+function clamp(v, min, max) {
+  return v < min ? min : v > max ? max : v;
 }
 
 // 标签控件的全部交互逻辑；返回 { getSelected() } 供保存时读取已选标签
