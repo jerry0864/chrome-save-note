@@ -35,6 +35,22 @@ function normalizeTag(raw) {
   return '#' + t;
 }
 
+// ---- 划线弹窗开关（扩展图标 popup 中设置，全局共享、即时生效）----
+const POPUP_ENABLED_KEY = 'savenote_popup_enabled';
+let popupEnabled = true; // 未读取到配置前按默认开启
+
+try {
+  chrome.storage.local.get(POPUP_ENABLED_KEY, (r) => {
+    popupEnabled = r[POPUP_ENABLED_KEY] !== false; // undefined -> 默认开启
+  });
+  // 开关改动后立即同步到所有已注入的页面，无需刷新或重载扩展
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local' || !changes[POPUP_ENABLED_KEY]) return;
+    popupEnabled = changes[POPUP_ENABLED_KEY].newValue !== false;
+    if (!popupEnabled) hidePopup(); // 关闭时收起已打开的弹窗
+  });
+} catch (_) {}
+
 // 零尺寸固定容器，pointer-events:none 确保不阻断页面任何交互
 const container = document.createElement('div');
 container.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:2147483647;';
@@ -57,6 +73,8 @@ function clearSelectionHighlight() {
 document.addEventListener('mouseup', (e) => {
   if (e.button !== 0) return;
   if (popup && popup.contains(e.target)) return;
+
+  if (!popupEnabled) return;
 
   setTimeout(() => {
     const selection = window.getSelection();
